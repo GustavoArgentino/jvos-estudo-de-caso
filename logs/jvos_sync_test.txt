@@ -1,0 +1,69 @@
+[JvOS Hypervisor] Inicializando VM: JvOS-Didatico-VM1
+[Hardware Virtual] Disco e Barramento inicializados.
+[Guest Kernel] Montando Sistema de Arquivos (Inodes/SuperBlock)...
+[Guest Kernel] Escalonador e Gerenciador de Memória prontos.
+[Guest Shell] Bem-vindo ao JvOS! Digite 'help' ou 'exit'.
+jvos> [Kernel] Executando teste de Produtor/Consumidor (Deitel CircularBuffer)...
+jvos> 
+All buffers empty. Thread-1 waits.
+
+Thread-0 writes 1 
+(buffers occupied: 1)
+buffers:  1   -1   -1  
+         ---- ---- ---- 
+           R   W        
+
+
+Thread-1 reads 1 
+(buffers occupied: 0)
+buffers:  1   -1   -1  
+         ---- ---- ---- 
+               WR       
+
+
+Thread-0 writes 2 
+(buffers occupied: 1)
+buffers:  1   2   -1  
+         ---- ---- ---- 
+                R   W   
+
+
+Thread-1 reads 2 
+(buffers occupied: 0)
+buffers:  1   2   -1  
+         ---- ---- ---- 
+                    WR  
+
+
+Thread-0 writes 3 
+(buffers occupied: 1)
+buffers:  1   2   3  
+         ---- ---- ---- 
+          W          R  
+
+
+Thread-1 reads 3 
+(buffers occupied: 0)
+buffers:  1   2   3  
+         ---- ---- ---- 
+          WR            
+
+
+Thread-0 writes 4 
+(buffers occupied: 1)
+buffers:  4   2   3  
+         ---- ---- ---- 
+           R   W        
+
+Producer done producing.
+Terminating Producer.
+
+Thread-1 reads 4 
+(buffers occupied: 0)
+buffers:  4   2   3  
+         ---- ---- ---- 
+               WR       
+
+Consumer read values totaling: 10.
+Terminating Consumer.
+[JvOS Hypervisor] Desligando VM: JvOS-Didatico-VM1

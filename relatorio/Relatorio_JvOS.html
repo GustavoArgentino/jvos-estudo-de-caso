@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Trabalho prático Java: Estudo de caso JvOS</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm; }
+  body { font-family: Arial, sans-serif; font-size: 11pt; line-height: 1.45; text-align: justify; }
+  h1 { font-size: 15pt; margin: 0; text-align: left; }
+  h2 { font-size: 12pt; margin: 18px 0 4px 0; }
+  p { margin: 5px 0; }
+  ul { margin: 4px 0; padding-left: 20px; }
+  code { font-family: Consolas, monospace; font-size: 10pt; }
+  img { width: 100%; border: 1px solid #888; margin: 6px 0 2px 0; page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>Trabalho prático Java: Estudo de caso JvOS</h1>
+<p>Sistemas Operacionais (HTOSIOP)<br>Gustavo Isaac Argentino da Silva, prontuário HT305070X<br>Códigos e resultados: <a href="https://github.com/GustavoArgentino/jvos-estudo-de-caso">https://github.com/GustavoArgentino/jvos-estudo-de-caso</a></p>
+
+<h2>Introdução</h2>
+<p>Este relatório apresenta a execução das classes do projeto JvOS_v0 e a análise do seu comportamento com base nos
+slides do Deitel sobre programação concorrente e nos capítulos 3 e 12 do livro de Silberschatz. O código foi compilado
+e executado pelo console (Java 21, Windows 11), sem alterações. Além dos comandos do próprio JvOS, foram elaborados
+testes complementares para permitir a comparação com a amostra de saída apresentada nos slides (Fig. 6.7) e com os
+exemplos do Silberschatz. Como o produtor e o consumidor utilizam tempos de espera aleatórios, cada experimento foi
+executado mais de uma vez.</p>
+<p>Cabe observar que os arquivos do pacote <code>jvos</code> estão codificados em ISO-8859-1. Por esse motivo, no Java 21
+a compilação só foi possível com a opção <code>javac -encoding ISO-8859-1</code>; sem ela, o compilador acusa erro nos
+caracteres acentuados.</p>
+
+<h2>1. Inicialização e comandos do shell</h2>
+<img src="../prints/03_exit_e_arquivo_DISK.png">
+<p>A classe <code>Main</code> instancia o hipervisor, que cria o disco virtual (<code>Disk</code>, associado ao arquivo
+DISK) e o barramento (<code>CircularBuffer</code>) e, em seguida, inicializa o <code>GuestKernel</code>, responsável pelo
+shell. Todo o sistema é executado em um único processo do sistema operacional hospedeiro, a JVM, no interior da qual
+existem apenas threads, conforme descrito por Silberschatz na seção 3.1. Observou-se que os comandos <code>ps</code> e
+<code>mem</code>, embora listados pelo <code>help</code>, não estão implementados. O comando <code>fs-test</code> apenas
+exibe uma mensagem, e o arquivo DISK permanece com 0 bytes, uma vez que nenhum dado é gravado nele.</p>
+
+<h2>2. Comando sync-test (produtor/consumidor do Deitel)</h2>
+<p>O comando <code>sync-test</code> cria um <code>Producer</code>, que grava os valores 1, 2, 3 e 4, e um
+<code>Consumer</code>, que realiza quatro leituras e soma os valores, ambos compartilhando o <code>CircularBuffer</code> de
+três posições. O buffer é um monitor: os métodos <code>set</code> e <code>get</code> são <code>synchronized</code>; o
+produtor executa <code>wait()</code> quando o buffer está cheio e o consumidor, quando está vazio; e o <code>notify()</code>
+desperta a thread que aguarda.</p>
+<img src="../prints/04_sync_test_inicio.png">
+<img src="../prints/05_sync_test_fim.png">
+<ul>
+<li>O prompt <code>jvos&gt;</code> retorna antes das mensagens do buffer, pois o método <code>start()</code> retorna
+imediatamente e as threads passam a executar concorrentemente com o shell.</li>
+<li>O consumidor iniciou com o buffer vazio e permaneceu em espera ("All buffers empty ... waits") até que o produtor
+gravasse um valor.</li>
+<li>O valor 4 foi gravado na posição 0, indicando que o índice de escrita (W) percorreu o vetor de forma circular. Os
+valores foram lidos na ordem de produção (FIFO), resultando na soma 10.</li>
+<li>As threads aparecem com os nomes Thread-0 e Thread-1, e não Producer e Consumer, como nos slides. Isso ocorre porque o
+<code>GuestKernel</code> executa <code>new Thread(prod).start()</code>, de modo que a thread efetivamente executada é uma
+nova instância, com nome gerado automaticamente.</li>
+</ul>
+
+<h2>3. Comparação com a amostra dos slides</h2>
+<p>A amostra de saída apresentada nos slides (Fig. 6.7, partes 2 a 7) mostra o seguinte comportamento:</p>
+<ul>
+<li>No estado inicial, as três posições contêm -1 e os índices de leitura e escrita estão juntos na posição 0 (WR). O
+consumidor tenta ler primeiro, encontra o buffer vazio e aguarda ("Todos os buffers vazios. Consumidor espera").</li>
+<li>O produtor escreve 11, o que desperta o consumidor, que lê 11. Em seguida, o produtor escreve 12 e 13 sem esperar,
+e o índice W retorna à posição 0, evidenciando o funcionamento circular do vetor.</li>
+<li>O produtor escreve 14 e 15 e o buffer fica com as três posições ocupadas. Ao tentar escrever o 16, o produtor aguarda
+("Todos os buffers cheios. Produtor espera") até que o consumidor leia o 13. A mesma situação se repete com o valor 17,
+que só é escrito depois da leitura do 14.</li>
+<li>Depois disso, o consumidor lê 15, 16 e 17 em sequência, esvazia o buffer e volta a aguardar quando não há valores. O
+processo continua até o valor 20, e o consumidor termina com a soma 155 (11 + 12 + ... + 20).</li>
+</ul>
+<p>Portanto, a amostra dos slides demonstra os dois casos de espera do monitor (buffer vazio e buffer cheio), a ordem
+FIFO das leituras e o reaproveitamento das posições do vetor.</p>
+<p>Para a comparação com execuções próprias, foi elaborada a classe <code>CircularBufferTest</code>, equivalente à da Fig. 6.7, na qual o <code>start()</code> é
+chamado diretamente sobre o Producer e o Consumer. Nessa execução, os nomes das threads aparecem corretamente:</p>
+<img src="../prints/10_circularbuffertest_inicio.png">
+<img src="../prints/11_circularbuffertest_fim.png">
+<p>Na execução própria, o início é igual ao do slide: estado inicial com WR na posição 0 e o consumidor aguardando com o
+buffer vazio. Nessa execução o consumidor foi mais rápido que o produtor, de modo que, após cada leitura, voltou a
+aguardar, e o buffer nunca teve mais de uma posição ocupada. Os valores foram lidos na ordem (1, 2, 3, 4) e a soma foi 10.</p>
+<p>O comportamento observado é, portanto, o mesmo da amostra dos slides: o consumidor aguarda quando o buffer está vazio,
+a leitura segue a ordem de produção e a soma é correta. A diferença reside na quantidade de valores, pois no slide são
+produzidos dez valores (de 11 a 20, com soma 155), enquanto o Producer do JvOS produz apenas quatro (de 1 a 4). Em dez
+execuções próprias, a soma foi sempre 10, porém a espera com o buffer cheio ("All buffers full") não ocorreu nenhuma vez,
+já que, com apenas quatro valores, é pouco provável que o produtor fique três posições à frente do consumidor e ainda
+tenha valores a escrever.</p>
+
+<h2>4. Duas execuções simultâneas do sync-test</h2>
+<p>Como o buffer é único para toda a VM, o comando <code>sync-test</code> foi executado duas vezes seguidas, resultando em
+dois produtores e dois consumidores sobre o mesmo buffer.</p>
+<img src="../prints/07_dois_sync_test_fim.png">
+<p>Os valores dos dois produtores foram intercalados no buffer, e cada consumidor obteve o valor disponível no momento da
+leitura. As somas foram 7 e 13 (em outra execução, 6 e 14), mas o total foi sempre 20, o que demonstra que nenhum valor foi
+perdido ou lido em duplicidade. Em cenários com múltiplos produtores e consumidores, recomenda-se o uso de
+<code>notifyAll()</code>, uma vez que o <code>notify()</code> pode despertar uma thread do mesmo tipo; nos testes
+realizados, contudo, não houve bloqueio.</p>
+
+<h2>5. Encerramento com threads em execução</h2>
+<img src="../prints/09_exit_durante_sync_fim.png">
+<p>O método <code>powerOff()</code> apenas exibe uma mensagem. Como a JVM somente é encerrada quando todas as threads que
+não são daemon terminam, o produtor e o consumidor prosseguiram até concluir suas operações. Verifica-se, portanto, que o
+desligamento da "VM" não encerra os "processos" nela executados.</p>
+
+<h2>6. Silberschatz, capítulo 3: troca de mensagens</h2>
+<p>A classe <code>MessageQueue</code> do JvOS (Fig. 3.8) utiliza um <code>Vector</code>, e as operações <code>send</code> e
+<code>receive</code> são não bloqueantes: quando a fila está vazia, <code>receive()</code> retorna <code>null</code>. Foram
+executados o <code>Test</code> fornecido e um teste complementar com produtor e consumidor em threads distintas.</p>
+<img src="../prints/12_mensagens_cap3.png">
+<p>Todas as mensagens foram recebidas, na ordem de envio. Entretanto, o consumidor permaneceu verificando a fila
+continuamente, e o <code>receive()</code> retornou <code>null</code> milhões de vezes entre uma mensagem e outra, o que
+caracteriza espera ocupada. No <code>CircularBuffer</code> isso não ocorre, pois o consumidor executa <code>wait()</code> e
+permanece bloqueado. Ressalta-se que, no JvOS, a <code>MessageQueue</code> é importada, mas não é utilizada.</p>
+
+<h2>7. Silberschatz, capítulo 12: disco e sistema de arquivos</h2>
+<img src="../prints/13_disco_cap12.png">
+<p>O disco simulado (<code>Disk</code>) funciona corretamente: o bloco 5 foi gravado e lido, e a tentativa de acesso ao
+bloco 1000 gerou erro, já que os blocos válidos vão de 0 a 999. Por outro lado, os métodos do <code>JavaFileSystem</code>
+(formatDisk, create, open, entre outros) apenas lançam a exceção "not implemented". Assim, o sistema de arquivos com
+superbloco e inodes descrito no capítulo 12 ainda não existe, embora o comando <code>fs-test</code> o apresente como ativo.</p>
+<p>Identificou-se, ainda, uma inconsistência no <code>Disk.java</code>: na gravação de um bloco de inodes, a linha
+referente ao campo <code>owner</code> está comentada, enquanto a leitura considera esse campo. Nos testes, o inode foi
+recuperado com os campos deslocados (gravou-se owner=7 e fileSize=1500, e leu-se owner=1500 e fileSize=20), ou ocorreu
+EOFException quando o bloco era o último do arquivo.</p>
+
+<h2>Conclusão</h2>
+<p>As execuções confirmaram, na prática, o que é apresentado nos slides do Deitel: com o uso do monitor
+(<code>synchronized</code>, <code>wait</code> e <code>notify</code>), produtor e consumidor operaram corretamente em todas
+as execuções, ainda que a ordem dos eventos variasse e mesmo com quatro threads compartilhando o buffer. A diferença em
+relação à amostra dos slides limitou-se à quantidade de valores produzidos. Com base em Silberschatz, foi possível
+comparar o buffer compartilhado, que é bloqueante, com a troca de mensagens, que é não bloqueante e consome processamento
+durante a espera. Por fim, constatou-se que a parte de sistema de arquivos do JvOS corresponde apenas ao início do projeto
+proposto no capítulo 12.</p>
+
+</body>
+</html>

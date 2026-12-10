@@ -1,0 +1,130 @@
+[JvOS Hypervisor] Inicializando VM: JvOS-Didatico-VM1
+[Hardware Virtual] Disco e Barramento inicializados.
+[Guest Kernel] Montando Sistema de Arquivos (Inodes/SuperBlock)...
+[Guest Kernel] Escalonador e Gerenciador de Memória prontos.
+[Guest Shell] Bem-vindo ao JvOS! Digite 'help' ou 'exit'.
+jvos> [Kernel] Executando teste de Produtor/Consumidor (Deitel CircularBuffer)...
+jvos> [Kernel] Executando teste de Produtor/Consumidor (Deitel CircularBuffer)...
+jvos> 
+Thread-0 writes 1 
+(buffers occupied: 1)
+buffers:  1   -1   -1  
+         ---- ---- ---- 
+           R   W        
+
+
+Thread-2 writes 1 
+(buffers occupied: 2)
+buffers:  1   1   -1  
+         ---- ---- ---- 
+           R        W   
+
+
+Thread-1 reads 1 
+(buffers occupied: 1)
+buffers:  1   1   -1  
+         ---- ---- ---- 
+                R   W   
+
+
+Thread-1 reads 1 
+(buffers occupied: 0)
+buffers:  1   1   -1  
+         ---- ---- ---- 
+                    WR  
+
+
+Thread-2 writes 2 
+(buffers occupied: 1)
+buffers:  1   1   2  
+         ---- ---- ---- 
+          W          R  
+
+
+Thread-1 reads 2 
+(buffers occupied: 0)
+buffers:  1   1   2  
+         ---- ---- ---- 
+          WR            
+
+
+All buffers empty. Thread-3 waits.
+
+Thread-2 writes 3 
+(buffers occupied: 1)
+buffers:  3   1   2  
+         ---- ---- ---- 
+           R   W        
+
+
+Thread-3 reads 3 
+(buffers occupied: 0)
+buffers:  3   1   2  
+         ---- ---- ---- 
+               WR       
+
+
+Thread-0 writes 2 
+(buffers occupied: 1)
+buffers:  3   2   2  
+         ---- ---- ---- 
+                R   W   
+
+
+Thread-1 reads 2 
+(buffers occupied: 0)
+buffers:  3   2   2  
+         ---- ---- ---- 
+                    WR  
+
+Consumer read values totaling: 6.
+Terminating Consumer.
+
+Thread-0 writes 3 
+(buffers occupied: 1)
+buffers:  3   2   3  
+         ---- ---- ---- 
+          W          R  
+
+
+Thread-0 writes 4 
+(buffers occupied: 2)
+buffers:  4   2   3  
+         ---- ---- ---- 
+               W     R  
+
+Producer done producing.
+Terminating Producer.
+
+Thread-3 reads 3 
+(buffers occupied: 1)
+buffers:  4   2   3  
+         ---- ---- ---- 
+           R   W        
+
+
+Thread-2 writes 4 
+(buffers occupied: 2)
+buffers:  4   4   3  
+         ---- ---- ---- 
+           R        W   
+
+Producer done producing.
+Terminating Producer.
+
+Thread-3 reads 4 
+(buffers occupied: 1)
+buffers:  4   4   3  
+         ---- ---- ---- 
+                R   W   
+
+
+Thread-3 reads 4 
+(buffers occupied: 0)
+buffers:  4   4   3  
+         ---- ---- ---- 
+                    WR  
+
+Consumer read values totaling: 14.
+Terminating Consumer.
+[JvOS Hypervisor] Desligando VM: JvOS-Didatico-VM1

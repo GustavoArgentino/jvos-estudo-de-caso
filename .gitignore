@@ -1,0 +1,9 @@
+# material baixado do Moodle (capitulos do livro e zip original) fica fora do repositorio
+material/
+
+# classes compiladas (gerar com scripts/compilar.ps1)
+*.class
+bin/
+
+# arquivo do disco simulado gerado na execucao
+JvOS_v0/DISK
